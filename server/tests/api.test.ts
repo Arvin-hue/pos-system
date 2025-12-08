@@ -135,4 +135,55 @@ describe('POS API Integration', () => {
             expect(res.status).toBe(401);
         });
     });
+
+    describe('User Management', () => {
+        it('should list users (Admin)', async () => {
+            // 1. Auth Check
+            (query as jest.Mock).mockResolvedValueOnce({ rows: [{ role: 'ADMIN' }] });
+            // 2. Query Users
+            (query as jest.Mock).mockResolvedValueOnce({
+                rows: [
+                    { id: '1', username: 'admin', role: 'ADMIN' },
+                    { id: '2', username: 'cashier', role: 'CASHIER' }
+                ]
+            });
+
+            const res = await request(app)
+                .get('/api/users')
+                .set('Authorization', 'Bearer mock_token_1');
+
+            expect(res.status).toBe(200);
+            expect(res.body).toHaveLength(2);
+        });
+
+        it('should create user (Admin)', async () => {
+            // 1. Auth Check
+            (query as jest.Mock).mockResolvedValueOnce({ rows: [{ role: 'ADMIN' }] });
+            // 2. Check Username
+            (query as jest.Mock).mockResolvedValueOnce({ rows: [] });
+            // 3. Insert User
+            (query as jest.Mock).mockResolvedValueOnce({
+                rows: [{ id: '3', username: 'newuser', role: 'CASHIER' }]
+            });
+
+            const res = await request(app)
+                .post('/api/users')
+                .set('Authorization', 'Bearer mock_token_1')
+                .send({ username: 'newuser', password: '123', role: 'CASHIER' });
+
+            expect(res.status).toBe(200);
+            expect(res.body.username).toBe('newuser');
+        });
+
+        it('should prevent deleting user if not admin', async () => {
+            // 1. Auth Check
+            (query as jest.Mock).mockResolvedValueOnce({ rows: [{ role: 'CASHIER' }] });
+
+            const res = await request(app)
+                .delete('/api/users/2')
+                .set('Authorization', 'Bearer mock_token_2');
+
+            expect(res.status).toBe(403);
+        });
+    });
 });

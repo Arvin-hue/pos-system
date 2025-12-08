@@ -38,3 +38,16 @@ export const createProduct = async (product: any) => {
 export const login = async (username: string, password: string) => {
     return api.post('/auth/login', { username, password });
 };
+
+// User Management
+export const fetchUsers = async () => {
+    return api.get('/users');
+};
+
+export const createUser = async (user: any) => {
+    return api.post('/users', user);
+};
+
+export const deleteUser = async (id: string) => {
+    return api.delete(`/users/${id}`);
+};

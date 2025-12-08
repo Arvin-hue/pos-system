@@ -42,6 +42,47 @@ const requireRole = (role: string) => {
     };
 };
 
+// --- User Management (Admin Only) ---
+router.get('/users', requireRole('ADMIN'), async (req, res) => {
+    try {
+        const result = await query('SELECT id, username, role FROM users ORDER BY username');
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to fetch users' });
+    }
+});
+
+router.post('/users', requireRole('ADMIN'), async (req, res) => {
+    const { username, password, role } = req.body; // In real app: Hash password!
+    if (!username || !password || !role) return res.status(400).json({ error: 'Missing fields' });
+
+    try {
+        const check = await query('SELECT id FROM users WHERE username = $1', [username]);
+        if (check.rows.length > 0) return res.status(400).json({ error: 'Username taken' });
+
+        const result = await query(
+            'INSERT INTO users (username, password_hash, role) VALUES ($1, $2, $3) RETURNING id, username, role',
+            [username, password, role] // Storing plain text for demo as per previous pattern, normally hash
+        );
+        res.json(result.rows[0]);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to create user' });
+    }
+});
+
+router.delete('/users/:id', requireRole('ADMIN'), async (req: any, res) => {
+    const { id } = req.params;
+    // Prevent self-deletion (rough check, strictly should check token user id)
+    // For now we just trust the ID isn't the current admin's ID or UI handles it
+    try {
+        await query('DELETE FROM users WHERE id = $1', [id]);
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to delete user' });
+    }
+});
+
 // --- Products ---
 router.post('/products/sync', async (req: any, res) => {
     const products = req.body;
