@@ -7,6 +7,7 @@ import { POS } from './components/POS';
 import { ProductManagement } from './components/ProductManagement';
 import { AnalyticsDashboard } from './components/AnalyticsDashboard';
 import { UserManagement } from './components/UserManagement';
+import { Expenses } from './components/Expenses';
 import './App.css';
 
 import { AuthProvider } from './contexts/AuthContext';
@@ -32,6 +33,7 @@ const Navigation = () => {
             <li><Link to="/products">Products</Link></li>
             <li><Link to="/analytics">Analytics</Link></li>
             <li><Link to="/users">Users</Link></li>
+            <li><Link to="/expenses">Expenses</Link></li>
           </>
         )}
         <li><Link to="/login">Login</Link></li>
@@ -92,6 +94,11 @@ function App() {
               <Route path="/users" element={
                 <RequireRole allowedRoles={['ADMIN']}>
                   <UserManagement />
+                </RequireRole>
+              } />
+              <Route path="/expenses" element={
+                <RequireRole allowedRoles={['ADMIN']}>
+                  <Expenses />
                 </RequireRole>
               } />
             </Routes>

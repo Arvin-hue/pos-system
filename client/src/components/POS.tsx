@@ -14,6 +14,12 @@ export const POS: React.FC = () => {
     const [showReceipt, setShowReceipt] = useState(false);
     const [lastTransaction, setLastTransaction] = useState<any>(null);
 
+    // Payment Logic State
+    const [showPaymentModal, setShowPaymentModal] = useState(false);
+    const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'MOBILE' | 'CARD'>('CASH');
+    const [tenderAmount, setTenderAmount] = useState('');
+    const [mpesaCode, setMpesaCode] = useState('');
+
     // Search products locally
     const searchResults = useLiveQuery(async () => {
         if (!search) return [];
@@ -50,17 +56,39 @@ export const POS: React.FC = () => {
 
     const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
-    const handleCheckout = async (paymentMethod: 'CASH' | 'CARD' | 'MOBILE') => {
+    // 4. Payment Helpers
+    const initiatePayment = (method: 'CASH' | 'MOBILE' | 'CARD') => {
         if (cart.length === 0) return;
+        setPaymentMethod(method);
+        setTenderAmount('');
+        setMpesaCode('');
+        setShowPaymentModal(true);
+    };
+
+    const isPaymentValid = () => {
+        if (paymentMethod === 'CASH') {
+            return parseFloat(tenderAmount) >= total;
+        }
+        if (paymentMethod === 'MOBILE') {
+            return mpesaCode.length > 5; // Simple check
+        }
+        return true;
+    };
+
+    const processTransaction = async () => {
+        if (!isPaymentValid()) return;
 
         const transaction = {
             offline_id: uuidv4(),
-            user_id: user?.id || 'offline-fallback-user', // Use real user ID
+            user_id: user?.id || 'offline-fallback-user',
             total_amount: total,
             payment_method: paymentMethod,
+            tender_amount: paymentMethod === 'CASH' ? parseFloat(tenderAmount) : undefined,
+            change_amount: paymentMethod === 'CASH' ? parseFloat(tenderAmount) - total : undefined,
+            mpesa_code: paymentMethod === 'MOBILE' ? mpesaCode : undefined,
             items: cart.map(item => ({
                 product_id: item.product_id,
-                name: item.name, // Ensure name is preserved for receipt
+                name: item.name,
                 quantity: item.quantity,
                 price_at_sale: item.price
             })),
@@ -85,6 +113,7 @@ export const POS: React.FC = () => {
             // 3. Clear cart and Show Receipt
             setCart([]);
             setLastTransaction(transaction);
+            setShowPaymentModal(false); // Close payment modal
             setShowReceipt(true);
 
             // 4. Trigger Background Sync
@@ -95,6 +124,7 @@ export const POS: React.FC = () => {
             alert('Checkout failed. Please try again.');
         }
     };
+
 
     const triggerSync = async () => {
         if (isSyncing) return;
@@ -135,6 +165,52 @@ export const POS: React.FC = () => {
 
     return (
         <div className="pos-terminal">
+            {showPaymentModal && (
+                <div className="modal-overlay">
+                    <div className="modal">
+                        <h2>Payment ({paymentMethod})</h2>
+                        <div className="modal-content">
+                            <p>Total Due: <strong>${total.toFixed(2)}</strong></p>
+
+                            {paymentMethod === 'CASH' && (
+                                <div className="form-group">
+                                    <label>Amount Tendered</label>
+                                    <input
+                                        type="number"
+                                        value={tenderAmount}
+                                        onChange={e => setTenderAmount(e.target.value)}
+                                        autoFocus
+                                    />
+                                    {parseFloat(tenderAmount) >= total && (
+                                        <p className="change-display">
+                                            Change: <strong>${(parseFloat(tenderAmount) - total).toFixed(2)}</strong>
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+
+                            {paymentMethod === 'MOBILE' && (
+                                <div className="form-group">
+                                    <label>M-Pesa Transaction Code</label>
+                                    <input
+                                        type="text"
+                                        value={mpesaCode}
+                                        onChange={e => setMpesaCode(e.target.value)}
+                                        placeholder="e.g. MX23..."
+                                        autoFocus
+                                    />
+                                </div>
+                            )}
+
+                            <div className="modal-actions">
+                                <button onClick={processTransaction} disabled={!isPaymentValid()}>Confirm Payment</button>
+                                <button onClick={() => setShowPaymentModal(false)} className="cancel-btn">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {showReceipt && lastTransaction && (
                 <Receipt transaction={lastTransaction} onClose={handleReceiptClose} />
             )}
@@ -178,8 +254,8 @@ export const POS: React.FC = () => {
                 <div className="cart-summary">
                     <div className="total">Total: ${total.toFixed(2)}</div>
                     <div className="actions">
-                        <button className="pay-btn cash" onClick={() => handleCheckout('CASH')}>Pay Cash</button>
-                        <button className="pay-btn card" onClick={() => handleCheckout('CARD')}>Pay Card</button>
+                        <button className="pay-btn cash" onClick={() => initiatePayment('CASH')}>Pay Cash</button>
+                        <button className="pay-btn mpesa" onClick={() => initiatePayment('MOBILE')} style={{ backgroundColor: '#25D366' }}>M-Pesa</button>
                     </div>
                 </div>
             </div>

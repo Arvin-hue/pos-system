@@ -23,6 +23,9 @@ CREATE TABLE IF NOT EXISTS transactions (
   user_id UUID REFERENCES users(id),
   total_amount DECIMAL(10, 2) NOT NULL,
   payment_method VARCHAR(50) CHECK (payment_method IN ('CASH', 'CARD', 'MOBILE')),
+  tender_amount DECIMAL(10, 2),
+  change_amount DECIMAL(10, 2),
+  mpesa_code VARCHAR(255),
   status VARCHAR(50) CHECK (status IN ('COMPLETED', 'REFUNDED', 'PENDING_SYNC')),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   offline_id VARCHAR(255) -- ID generated on client for sync tracking
@@ -34,4 +37,14 @@ CREATE TABLE IF NOT EXISTS transaction_items (
   product_id UUID REFERENCES products(id),
   quantity INTEGER NOT NULL,
   price_at_sale DECIMAL(10, 2) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS expenses (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  description VARCHAR(255) NOT NULL,
+  amount DECIMAL(10, 2) NOT NULL,
+  payment_method VARCHAR(50) CHECK (payment_method IN ('CASH', 'MOBILE')),
+  mpesa_code VARCHAR(255),
+  user_id UUID REFERENCES users(id),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

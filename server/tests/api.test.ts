@@ -25,6 +25,8 @@ describe('POS API Integration', () => {
             (query as jest.Mock).mockResolvedValueOnce({ rows: [{ count: '10' }] });
             // 4. Sum Revenue
             (query as jest.Mock).mockResolvedValueOnce({ rows: [{ sum: '1000.50' }] });
+            // 5. Sum Expenses
+            (query as jest.Mock).mockResolvedValueOnce({ rows: [{ sum: '200.00' }] });
 
             const res = await request(app)
                 .get('/api/analytics/summary')

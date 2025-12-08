@@ -51,3 +51,12 @@ export const createUser = async (user: any) => {
 export const deleteUser = async (id: string) => {
     return api.delete(`/users/${id}`);
 };
+
+// Expenses
+export const createExpense = async (expense: any) => {
+    return api.post('/expenses', expense);
+};
+
+export const fetchExpenses = async () => {
+    return api.get('/expenses');
+};

@@ -153,15 +153,44 @@ router.get('/analytics/summary', requireRole('ADMIN'), async (req, res) => {
         const productsCount = await query('SELECT COUNT(*) FROM products');
         const transactionsCount = await query('SELECT COUNT(*) FROM transactions');
         const revenue = await query('SELECT SUM(total_amount) FROM transactions');
+        const expenses = await query('SELECT SUM(amount) FROM expenses');
+
+        const totalRevenue = parseFloat(revenue.rows?.[0]?.sum || '0');
+        const totalExpenses = parseFloat(expenses.rows?.[0]?.sum || '0');
 
         res.json({
-            totalRevenue: parseFloat(revenue.rows[0].sum || '0'),
+            totalRevenue,
             transactionCount: parseInt(transactionsCount.rows[0].count || '0'),
-            productsCount: parseInt(productsCount.rows[0].count || '0')
+            productsCount: parseInt(productsCount.rows[0].count || '0'),
+            netProfit: totalRevenue - totalExpenses
         });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'Analytics error' });
+    }
+});
+
+// --- Expenses ---
+router.post('/expenses', requireRole('ADMIN'), async (req, res) => {
+    const { description, amount, payment_method, mpesa_code, user_id } = req.body;
+    try {
+        const result = await query(
+            'INSERT INTO expenses (description, amount, payment_method, mpesa_code, user_id) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+            [description, amount, payment_method, mpesa_code, user_id] // In real app use token user_id
+        );
+        res.json(result.rows[0]);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to record expense' });
+    }
+});
+
+router.get('/expenses', requireRole('ADMIN'), async (req, res) => {
+    try {
+        const result = await query('SELECT * FROM expenses ORDER BY created_at DESC LIMIT 50');
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to fetch expenses' });
     }
 });
 
@@ -184,9 +213,9 @@ router.post('/transactions/sync', async (req: any, res) => {
 
             // Insert Transaction
             const txRes = await client.query(
-                `INSERT INTO transactions (user_id, total_amount, payment_method, status, offline_id, created_at)
-         VALUES ($1, $2, $3, 'COMPLETED', $4, $5) RETURNING id`,
-                [tx.user_id, tx.total_amount, tx.payment_method, tx.offline_id, tx.created_at]
+                `INSERT INTO transactions (user_id, total_amount, payment_method, tender_amount, change_amount, mpesa_code, status, offline_id, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, 'COMPLETED', $7, $8) RETURNING id`,
+                [tx.user_id, tx.total_amount, tx.payment_method, tx.tender_amount, tx.change_amount, tx.mpesa_code, tx.offline_id, tx.created_at]
             );
             const txId = txRes.rows[0].id;
 

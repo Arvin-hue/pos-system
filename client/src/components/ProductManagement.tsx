@@ -77,11 +77,11 @@ export const ProductManagement: React.FC = () => {
     };
 
     return (
-        <div className="product-management">
-            <h2>Product Management</h2>
+        <div className="product-management-page">
+            <h1>Product Management</h1>
 
-            <div className="add-product-form">
-                <h3>Add New Product</h3>
+            <div className="card">
+                <h2>Add New Product</h2>
                 <form onSubmit={handleSubmit}>
                     <div className="form-group">
                         <label>Barcode</label>
@@ -120,12 +120,12 @@ export const ProductManagement: React.FC = () => {
                             required
                         />
                     </div>
-                    <button type="submit">Add Product</button>
+                    <button type="submit" className="btn-primary">Add Product</button>
                 </form>
             </div>
 
-            <div className="product-list">
-                <h3>Current Inventory</h3>
+            <div className="card" style={{ marginTop: '2rem' }}>
+                <h2>Current Inventory</h2>
                 <table>
                     <thead>
                         <tr>
@@ -137,13 +137,13 @@ export const ProductManagement: React.FC = () => {
                     </thead>
                     <tbody>
                         {products?.map(product => (
-                            <tr key={product.id} style={{ backgroundColor: product.stock_level < 10 ? '#ffebee' : 'transparent', color: product.stock_level < 10 ? '#c62828' : 'inherit' }}>
+                            <tr key={product.id}>
                                 <td>{product.barcode}</td>
                                 <td>{product.name}</td>
                                 <td>${product.price.toFixed(2)}</td>
                                 <td>
                                     {product.stock_level}
-                                    {product.stock_level < 10 && <span style={{ marginLeft: '10px', fontWeight: 'bold' }}>⚠ Low Stock</span>}
+                                    {product.stock_level < 10 && <span className="badge badge-warning" style={{ marginLeft: '10px' }}>Low Stock</span>}
                                 </td>
                             </tr>
                         ))}

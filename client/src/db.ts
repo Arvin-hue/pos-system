@@ -22,6 +22,9 @@ export interface OfflineTransaction {
     user_id: string;
     total_amount: number;
     payment_method: 'CASH' | 'CARD' | 'MOBILE';
+    tender_amount?: number;
+    change_amount?: number;
+    mpesa_code?: string;
     items: { product_id: string; quantity: number; price_at_sale: number }[];
     created_at: string;
     synced: number; // 0 = false, 1 = true

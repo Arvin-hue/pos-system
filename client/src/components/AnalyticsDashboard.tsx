@@ -29,17 +29,17 @@ export const AnalyticsDashboard: React.FC = () => {
 
     return (
         <div className="analytics-dashboard">
-            <h2>Sales Dashboard</h2>
-            <div className="stats-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginTop: '20px' }}>
-                <div className="stat-card" style={{ padding: '20px', border: '1px solid #ccc', borderRadius: '8px', textAlign: 'center' }}>
-                    <h3>Total Revenue</h3>
-                    <p style={{ fontSize: '2em', fontWeight: 'bold', color: '#2e7d32' }}>
+            <h1>Sales Dashboard</h1>
+            <div className="stats-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.5rem', marginTop: '1.5rem' }}>
+                <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                    <h3 style={{ color: 'var(--text-muted)', fontSize: '0.9rem', textTransform: 'uppercase' }}>Total Revenue</h3>
+                    <p style={{ fontSize: '2.5rem', fontWeight: '800', color: 'var(--success)' }}>
                         ${summary?.totalRevenue.toFixed(2) || '0.00'}
                     </p>
                 </div>
-                <div className="stat-card" style={{ padding: '20px', border: '1px solid #ccc', borderRadius: '8px', textAlign: 'center' }}>
-                    <h3>Transactions</h3>
-                    <p style={{ fontSize: '2em', fontWeight: 'bold', color: '#1565c0' }}>
+                <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                    <h3 style={{ color: 'var(--text-muted)', fontSize: '0.9rem', textTransform: 'uppercase' }}>Transactions</h3>
+                    <p style={{ fontSize: '2.5rem', fontWeight: '800', color: 'var(--primary)' }}>
                         {summary?.transactionCount || 0}
                     </p>
                 </div>
